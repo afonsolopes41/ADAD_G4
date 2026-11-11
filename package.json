@@ -1,0 +1,26 @@
+{
+  "name": "adad_g4",
+  "version": "1.0.0",
+  "description": "Rafael Reis 122616",
+  "homepage": "https://github.com/afonsolopes41/ADAD_G4#readme",
+  "bugs": {
+    "url": "https://github.com/afonsolopes41/ADAD_G4/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/afonsolopes41/ADAD_G4.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "start": "nodemon app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongodb": "^7.8.0",
+    "nodemon": "^3.1.14"
+  }
+}

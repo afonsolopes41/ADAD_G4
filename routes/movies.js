@@ -12,8 +12,9 @@ router.get("/", async (req, res) => {
 });
 
 // Endpoint 5: Encontrar um filme através do seu _id
-router.get("/:id", async (req, res) => {
-	const id = req.params;
+router.get("/:id", async (req, res, next) => {
+	const id = req.params.id;
+	if (id === "star" || id.length === 4) { return next(); } // Salta para o endpoint /star ou para /:year
 	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
 	const movie = await db.collection("movies").findOne({ _id: new ObjectId(id) });
 	if (!movie) { res.status(404).send({ error: "Movie not found" }); }
@@ -34,7 +35,7 @@ router.get("/:id", async (req, res) => {
 
 // Endpoint 7: Remover um filme através do seu _id
 router.delete("/:id", async (req, res) => {
-	const id = req.params;
+	const id = req.params.id;
 	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
 	const movie = await db.collection("movies").deleteOne({ _id: new ObjectId(id) });
 	if (!movie) { res.status(404).send({ error: "Movie not found" }); }
@@ -43,7 +44,7 @@ router.delete("/:id", async (req, res) => {
 
 // Endpoint 9: Atualizar um filme através do seu _id
 router.put("/:id", async (req, res) => {
-	const id = req.params;
+	const id = req.params.id;
 	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
 	if (req.body == null) { res.status(400).send({ error: "Invalid movie update data" }); }
 
@@ -66,6 +67,45 @@ router.get("/director/:director", async (req, res) => {
 	let movies = await db.collection("movies").find({ realizador: director }).toArray();
 	if (movies.length === 0) { res.status(404).send({ error: "No movies found for the specified director" }); }
 	res.status(200).send(movies);
+});
+
+router.get("/star", async (req, res) => {
+
+    try {
+
+        const results = await db.collection("users")
+            .aggregate([
+                { $unwind: "$avaliacoes" },
+
+                { $match: { "avaliacoes.nota": 5 } },
+
+                {
+                    $group: {
+                        _id: "$avaliacoes.item_id",
+                        total5Estrelas: { $sum: 1 }
+                    }
+                },
+
+                {
+                    $lookup: {
+                        from: "movies",
+                        localField: "_id",
+                        foreignField: "id",
+                        as: "filme"
+                    }
+                },
+
+                { $unwind: "$filme" },
+
+                { $sort: { total5Estrelas: -1, _id: 1 } }
+
+            ]).toArray();
+
+        res.status(200).send(results);
+
+    } catch (error) {
+        res.status(500).send("Internal server error");
+    }
 });
 
 export default router;

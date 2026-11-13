@@ -11,7 +11,7 @@ router.get("/", async (req, res) => {
 	res.status(200).send(results);
 });
 
-// Pesquisar movie pelo _id
+// Endpoint 5: Encontrar um filme através do seu _id
 router.get("/:id", async (req, res) => {
 	const id = req.params;
 	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
@@ -32,7 +32,7 @@ router.get("/:id", async (req, res) => {
 	res.status(200).send(movie);
 });
 
-// Remover movie pelo _id
+// Endpoint 7: Remover um filme através do seu _id
 router.delete("/:id", async (req, res) => {
 	const id = req.params;
 	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
@@ -41,7 +41,7 @@ router.delete("/:id", async (req, res) => {
 	res.status(200).send(movie);
 });
 
-// Update movie pelo _id
+// Endpoint 9: Atualizar um filme através do seu _id
 router.put("/:id", async (req, res) => {
 	const id = req.params;
 	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
@@ -58,6 +58,14 @@ router.put("/:id", async (req, res) => {
 	);
 	if (result.matchedCount === 0) { res.status(404).send({ error: "Movie not found" }); }
 	res.status(200).send({ message: "Movie updated", updatedFields: updates });
+});
+
+// Endpoint Extra: Encontrar os filmes de um realizador  
+router.get("/director/:director", async (req, res) => {
+	const director = req.params.director.replace(/([a-z])([A-Z])/g, "$1 $2");
+	let movies = await db.collection("movies").find({ realizador: director }).toArray();
+	if (movies.length === 0) { res.status(404).send({ error: "No movies found for the specified director" }); }
+	res.status(200).send(movies);
 });
 
 export default router;

@@ -5,6 +5,22 @@ import { ObjectId } from "mongodb";
 const router = express.Router();
 const COLLECTION = "users";
 
+// Parte de Rafael Reis
+// Endpoint 2: GET /users - Listar utilizadores com paginação
+router.get("/", async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const skip = (page - 1) * limit;
+    const results = await db.collection("users").find({}).skip(skip).limit(limit).toArray();
+    res.status(200).json(results);
+  } catch (error) {
+    res.status(500).json({ error: "Erro ao listar os utilizadores." });
+  }
+});
+
+
+// Parte de Afonso Lopes
 // Converte o :id do URL no filtro certo:
 // 24 caracteres hex -> _id (ObjectId); número -> campo "id" do dataset
 function buildIdFilter(id) {

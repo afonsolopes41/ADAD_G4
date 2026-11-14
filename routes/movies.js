@@ -60,60 +60,85 @@ router.get("/genre/:genre", async (req, res) => {
 //Parte de Rafael Silva
 //Endpoint 5: GET /movies/:id - Encontrar um filme através do seu _id
 router.get("/:id", async (req, res, next) => {
-	const id = req.params.id;
-	if (id === "star" || id.length === 4) { return next(); } // Salta para o endpoint /star ou para /:year
-	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
-	const movie = await db.collection("movies").findOne({ _id: new ObjectId(id) });
-	if (!movie) { res.status(404).send({ error: "Movie not found" }); }
+	try {
+		const id = req.params.id;
+		if (id === "star" || id.length === 4) { return next(); } // Salta para o endpoint /star ou para /:year
+		if (!ObjectId.isValid(id)) { return res.status(400).send({ error: "Invalid movie ID" }); }
 
-	const ratingSummary = await db.collection("users").aggregate([
-		{ $unwind: "$avaliacoes" },
-		{ $match: { "avaliacoes.item_id": movie.id } },
-		{
-			$group: {
-				_id: null,
-				averageScore: { $avg: "$avaliacoes.nota" }
+		const movie = await db.collection("movies").findOne({ _id: new ObjectId(id) });
+		if (!movie) { return res.status(404).send({ error: "Movie not found" }); }
+
+		const ratingSummary = await db.collection("users").aggregate([
+			{ $unwind: "$avaliacoes" },
+			{ $match: { "avaliacoes.item_id": movie.id } },
+			{
+				$group: {
+					_id: null,
+					averageScore: { $avg: "$avaliacoes.nota" }
+				}
 			}
-		}
-	]).next();
-	movie.averageScore = ratingSummary.averageScore ?? null;
-	res.status(200).send(movie);
+		]).next();
+		
+		movie.averageScore = ratingSummary?.averageScore ?? null; // null se o filme ainda não tiver avaliações
+		return res.status(200).send(movie);
+		
+	} catch (error) {
+		console.error(error);
+		return res.status(500).send({ error: "Internal server error" });
+	}
 });
 
 //Endpoint 7: DELETE /movies/:id - Remover um filme através do seu _id
 router.delete("/:id", async (req, res) => {
-	const id = req.params.id;
-	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
-	const movie = await db.collection("movies").deleteOne({ _id: new ObjectId(id) });
-	if (!movie) { res.status(404).send({ error: "Movie not found" }); }
-	res.status(200).send(movie);
+	try {
+		const id = req.params.id;
+		if (!ObjectId.isValid(id)) { return res.status(400).send({ error: "Invalid movie ID" }); }
+
+		const movie = await db.collection("movies").deleteOne({ _id: new ObjectId(id) });
+		if (movie.deletedCount === 0) { return res.status(404).send({ error: "Movie not found" }); }
+		return res.status(200).send({ message: "Movie deleted", deletedCount: movie.deletedCount });
+	} catch (error) {
+		console.error(error);
+		return res.status(500).send({ error: "Internal server error" });
+	}
 });
 
 //Endpoint 9: PUT /movies/:id - Atualizar um filme através do seu _id
 router.put("/:id", async (req, res) => {
-	const id = req.params.id;
-	if (!ObjectId.isValid(id)) { res.status(400).send({ error: "Invalid movie ID" }); }
-	if (req.body == null) { res.status(400).send({ error: "Invalid movie update data" }); }
+	try {
+		const id = req.params.id;
+		if (!ObjectId.isValid(id)) { return res.status(400).send({ error: "Invalid movie ID" }); }
+		if (req.body == null || typeof req.body !== "object" || Array.isArray(req.body)) {
+			return res.status(400).send({ error: "Invalid movie update data" });
+		}
 
-	const fields = [ "classificacao_imdb", "bilheteira_milhoes_usd" ];
-	const updates = Object.fromEntries( Object.entries(req.body).filter(([field]) => fields.includes(field)) );
+		const fields = [ "classificacao_imdb", "bilheteira_milhoes_usd" ];
+		const updates = Object.fromEntries( Object.entries(req.body).filter(([field]) => fields.includes(field)) );
+		if (Object.keys(updates).length === 0) { return res.status(400).send({ error: "Provide at least one valid field to update" }); }
 
-	if (Object.keys(updates).length === 0) { res.status(400).send({ error: "Provide at least one valid field to update" }); }
-
-	const result = await db.collection("movies").updateOne(
-		{ _id: new ObjectId(id) },
-		{ $set: updates }
-	);
-	if (result.matchedCount === 0) { res.status(404).send({ error: "Movie not found" }); }
-	res.status(200).send({ message: "Movie updated", updatedFields: updates });
+		const result = await db.collection("movies").updateOne(
+			{ _id: new ObjectId(id) },
+			{ $set: updates }
+		);
+		if (result.matchedCount === 0) { return res.status(404).send({ error: "Movie not found" }); }
+		return res.status(200).send({ message: "Movie updated", updatedFields: updates });
+	} catch (error) {
+		console.error(error);
+		return res.status(500).send({ error: "Internal server error" });
+	}
 });
 
 //Endpoint Extra: GET movies/director/:director - Encontrar os filmes de um realizador  
 router.get("/director/:director", async (req, res) => {
-	const director = req.params.director.replace(/([a-z])([A-Z])/g, "$1 $2");
-	let movies = await db.collection("movies").find({ realizador: director }).toArray();
-	if (movies.length === 0) { res.status(404).send({ error: "No movies found for the specified director" }); }
-	res.status(200).send(movies);
+	try {
+		const director = req.params.director.replace(/([a-z])([A-Z])/g, "$1 $2");
+		const movies = await db.collection("movies").find({ realizador: director }).toArray();
+		if (movies.length === 0) { return res.status(404).send({ error: "No movies found for the specified director" }); }
+		return res.status(200).send(movies);
+	} catch (error) {
+		console.error(error);
+		return res.status(500).send({ error: "Internal server error" });
+	}
 });
 
 //Parte de Gonçalo Batista

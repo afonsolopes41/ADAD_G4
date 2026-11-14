@@ -1,0 +1,151 @@
+{
+  "info": {
+    "_postman_id": "27372a30-1ef7-418e-a9c1-6139571f60cc",
+    "name": "My Collection",
+    "description": "### Projeto 1 — Aplicação Back-end REST API\n\nProjeto desenvolvido no âmbito da unidade curricular de Armazenamento de Dados em Ambientes Descentralizados (ADAD), do ISCTE.\n\nO objetivo consiste no desenvolvimento de uma API REST utilizando Node.js, Express.js e MongoDB, permitindo realizar operações CRUD e consultas sobre uma base de dados de filmes e utilizadores.\n\nA API inclui funcionalidades de pesquisa, ordenação, classificação e avaliação de filmes, com suporte para paginação, validação de parâmetros e tratamento de erros.\n\nOs endpoints são testados e documentados através do Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59354693",
+    "_collection_link": "https://go.postman.co/collection/59354693-27372a30-1ef7-418e-a9c1-6139571f60cc?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Endpoint11",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/movies/top/25?page=1&limit=20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "movies",
+            "top",
+            "25"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "### GET /movies/top/:limit\n\n**Descrição:**\n\nRetorna os N filmes com melhor classificação, com base na média das avaliações atribuídas pelos utilizadores. Os resultados são ordenados por ordem decrescente da média e apresentados com paginação.\n\n**Parâmetros da rota:**\n\n- `toplimit` (Number): número de filmes a considerar no ranking (N). Deve ser um número inteiro positivo.\n    \n\n**Parâmetros de consulta (Query Params):**\n\n- `page` (Number, opcional): número da página. Por defeito, 1.\n    \n- `limit` (Number, opcional): número máximo de filmes por página. Por defeito, 20, sendo 20 o máximo permitido.\n    \n\n**Exemplo de utilização:**\n\n`http://localhost:3000/movies/top/10`\n\n**Funcionamento:**\n\n1. Obtém as avaliações dos utilizadores armazenadas na coleção `users`.\n    \n2. Calcula a média das classificações de cada filme.\n    \n3. Associa cada resultado ao respetivo filme da coleção `movies`.\n    \n4. Ordena os filmes pela média das classificações, por ordem decrescente.\n    \n5. Seleciona os N filmes mais bem classificados.\n    \n6. Aplica a paginação e devolve os resultados.\n    \n\n**Respostas:**\n\n- `200 OK` — Devolve um array JSON com os filmes, a média das avaliações (`mediaScore`) e os respetivos dados.\n    \n- `400 Bad Request` — Parâmetros inválidos.\n    \n- `500 Internal Server Error` — Erro interno do servidor."
+      },
+      "response": []
+    },
+    {
+      "name": "Endpoint12",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/movies/ratings/asc?page=1&limit=20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "movies",
+            "ratings",
+            "asc"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "### GET /movies/ratings/:ratings\n\n**Descrição:**\n\nRetorna os filmes ordenados pelo número total de avaliações recebidas dos utilizadores, permitindo a ordenação crescente ou decrescente e a paginação dos resultados.\n\n**Parâmetros da rota:**\n\n- `order` (String): define a ordem dos resultados.\n    \n    - `asc`: ordem crescente do número de avaliações.\n        \n    - `desc`: ordem decrescente do número de avaliações.\n        \n\n**Parâmetros de consulta (Query Params):**\n\n- `page` (Number, opcional): número da página. Por defeito, 1.\n    \n- `limit` (Number, opcional): número máximo de filmes por página. Por defeito, 20, sendo 20 o máximo permitido.\n    \n\n**Exemplos de utilização:**\n\nOrdem crescente:\n\n`http://localhost:3000/movies/ratings/asc`\n\nOrdem decrescente:\n\n`http://localhost:3000/movies/ratings/desc`\n\n**Funcionamento:**\n\n1. Obtém as avaliações dos utilizadores armazenadas na coleção `users`.\n    \n2. Conta o número total de avaliações recebidas por cada filme.\n    \n3. Associa os resultados aos respetivos filmes da coleção `movies`.\n    \n4. Ordena os filmes pelo número de avaliações, de acordo com o parâmetro `order`.\n    \n5. Aplica a paginação e devolve os resultados.\n    \n\n**Respostas:**\n\n- `200 OK` — Devolve um array JSON com os filmes, o número total de avaliações (`totalAvaliacoes`) e os respetivos dados.\n    \n- `400 Bad Request` — Ordem ou parâmetros inválidos.\n    \n- `500 Internal Server Error` — Erro interno do servidor."
+      },
+      "response": []
+    },
+    {
+      "name": "Endpoint13",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/movies/star?page=1&limit=20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "movies",
+            "star"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "### GET /movies/star\n\n**Descrição:**\n\nRetorna os filmes com maior número de avaliações de 5 estrelas atribuídas pelos utilizadores, ordenados por ordem decrescente e apresentados com paginação.\n\n**Parâmetros de consulta (Query Params):**\n\n- `page` (Number, opcional): número da página. Por defeito, 1.\n    \n- `limit` (Number, opcional): número máximo de filmes por página. Por defeito, 20, sendo 20 o máximo permitido.\n    \n\n**Exemplo de utilização:**\n\n`http://localhost:3000/movies/star`\n\n**Funcionamento:**\n\n1. Obtém as avaliações dos utilizadores armazenadas na coleção `users`.\n    \n2. Filtra apenas as avaliações cuja classificação é igual a 5.\n    \n3. Conta o número de avaliações de 5 estrelas recebidas por cada filme.\n    \n4. Associa os resultados aos respetivos filmes da coleção `movies`.\n    \n5. Ordena os filmes pelo número de avaliações de 5 estrelas, por ordem decrescente.\n    \n6. Aplica a paginação e devolve os resultados.\n    \n\n**Respostas:**\n\n- `200 OK` — Devolve um array JSON com os filmes, o número de avaliações de 5 estrelas (`total5Estrelas`) e os respetivos dados.\n    \n- `400 Bad Request` — Parâmetros inválidos.\n    \n- `500 Internal Server Error` — Erro interno do servidor."
+      },
+      "response": []
+    },
+    {
+      "name": "EndpointExtra",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/movies/between/2000/2020?page=1&limit=20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "movies",
+            "between",
+            "2000",
+            "2020"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "### GET /movies/between/:year1/:year2\n\n**Descrição:**\n\nRetorna os filmes lançados entre dois anos especificados, incluindo os anos inicial e final. Os resultados são ordenados cronologicamente por ordem crescente e apresentados com paginação.\n\n**Parâmetros da rota:**\n\n- `year1` (Number): primeiro ano do intervalo.\n    \n- `year2` (Number): segundo ano do intervalo.\n    \n\nAmbos devem ser números inteiros positivos. Caso o primeiro ano seja superior ao segundo, os valores são automaticamente invertidos.\n\n**Parâmetros de consulta (Query Params):**\n\n- `page` (Number, opcional): número da página. Por defeito, 1.\n    \n- `limit` (Number, opcional): número máximo de filmes por página. Por defeito, 20, sendo 20 o máximo permitido.\n    \n\n**Exemplo de utilização:**\n\n`http://localhost:3000/movies/between/2000/2020`\n\n**Funcionamento:**\n\n1. Valida os anos introduzidos.\n    \n2. Ordena os limites do intervalo, caso necessário.\n    \n3. Pesquisa os filmes na coleção `movies`, utilizando o campo `ano_lancamento`.\n    \n4. Seleciona os filmes cujo ano de lançamento pertence ao intervalo definido, incluindo os extremos.\n    \n5. Ordena os resultados pelo ano de lançamento, por ordem crescente.\n    \n6. Aplica a paginação e devolve os resultados.\n    \n\n**Respostas:**\n\n- `200 OK` — Devolve um array JSON com os filmes encontrados.\n    \n- `400 Bad Request` — Anos ou parâmetros inválidos.\n    \n- `404 Not Found` — Nenhum filme encontrado na primeira página.\n    \n- `500 Internal Server Error` — Erro interno do servidor."
+      },
+      "response": []
+    }
+  ]
+}

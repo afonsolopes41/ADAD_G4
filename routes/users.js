@@ -153,7 +153,6 @@ router.put("/:id", async (req, res) => {
       { returnDocument: "after" }
     );
 
-    // Driver MongoDB v6+ devolve o documento diretamente; v4/v5 devolve { value }
     const updated = result && result.value !== undefined ? result.value : result;
 
     if (!updated) {

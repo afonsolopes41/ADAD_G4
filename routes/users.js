@@ -24,11 +24,12 @@ router.get("/", async (req, res) => {
 // Converte o :id do URL no filtro certo:
 // 24 caracteres hex -> _id (ObjectId); número -> campo "id" do dataset
 function buildIdFilter(id) {
-  if (ObjectId.isValid(id) && String(new ObjectId(id)) === id) {
+ if (/^[0-9a-fA-F]{24}$/.test(id)) {
     return { _id: new ObjectId(id) };
   }
   if (/^\d+$/.test(id)) {
-    return { id: Number(id) };
+    const numericId = Number(id);
+    return Number.isSafeInteger(numericId) ? { id: numericId } : null;
   }
   return null;
 }
@@ -153,7 +154,7 @@ router.put("/:id", async (req, res) => {
       { returnDocument: "after" }
     );
 
-    const updated = result && result.value !== undefined ? result.value : result;
+    const updated = result;
 
     if (!updated) {
       return res.status(404).json({ error: "Utilizador não encontrado." });

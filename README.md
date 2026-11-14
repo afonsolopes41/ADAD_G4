@@ -7,7 +7,7 @@ A API dá suporte a uma futura aplicação Front-end sobre um catálogo de filme
 - **Dataset do grupo:** `filmes.json` → coleção `movies`
 - **Utilizadores e avaliações:** `users.json` → coleção `users`
 
-📄 **Documentação da API (Postman):** https://documenter.getpostman.com/view/59457903/2sBYHaPxPy (não o final)
+📄 **Documentação da API (Postman):** https://documenter.getpostman.com/view/60044699/2sBYHaPxQ6 (não o final)
 
 ---
 

@@ -85,7 +85,7 @@ A API dá suporte a uma futura aplicação Front-end sobre um catálogo de filme
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/movies/genre/:genre` | Filmes de um género (sem distinguir maiúsculas/minúsculas), com paginação |
+| GET | `/movies/genre/:genre` | Filmes de um género com paginação |
 | GET | `/movies/director/:director` | Filmes de um realizador |
 | GET | `/movies/between/:year1/:year2` | Filmes lançados entre dois anos (inclusive), com paginação |
 | — | *a definir* | *Endpoint extra de João Alves* |

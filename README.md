@@ -30,6 +30,8 @@ A API dá suporte a uma futura aplicação Front-end sobre um catálogo de filme
 ├── routes/
 │   ├── movies.js       # Endpoints da coleção movies
 │   └── users.js        # Endpoints da coleção users
+├── utils/
+│   └── helpers.js      # Funções partilhadas (ids, paginação, erros)
 ├── package.json
 └── API documentation   # Link para a documentação publicada no Postman
 ```
@@ -88,7 +90,7 @@ A API dá suporte a uma futura aplicação Front-end sobre um catálogo de filme
 | GET | `/movies/genre/:genre` | Filmes de um género com paginação |
 | GET | `/movies/director/:director` | Filmes de um realizador |
 | GET | `/movies/between/:year1/:year2` | Filmes lançados entre dois anos (inclusive), com paginação |
-| — | *a definir* | *Endpoint extra de João Alves* |
+| GET | `/users/:id/recomendacoes` | Recomendações personalizadas: filmes do género favorito do utilizador que ainda não avaliou |
 
 ## Convenções
 
@@ -116,4 +118,4 @@ A API dá suporte a uma futura aplicação Front-end sobre um catálogo de filme
 | Rafael Reis | 122616 | 1, 2, 3 · extra: filmes por género |
 | Rafael Silva | 122638 | 5, 7, 9 · extra: filmes por realizador |
 | Gonçalo Batista | 122623 | 11, 12, 13 · extra: filmes entre dois anos |
-| João Alves | 123488 | 6, 14, 15 · extra: *a definir* |
+| João Alves | 123488 | 6, 14, 15 · extra: recomendações por género favorito |

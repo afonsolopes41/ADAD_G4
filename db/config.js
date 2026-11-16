@@ -1,6 +1,6 @@
 import { MongoClient } from "mongodb";
 
-const connectionString = "mongodb+srv://joaoazinheiraalves_db_user:q7XvWF9zAEpXP4yM@adad.hlm69z9.mongodb.net/";
+const connectionString = "mongodb+srv://joaoazinheiraalves_db_user:u11FtTkIkyGrr2d8@adad.hlm69z9.mongodb.net/";
 const client = new MongoClient(connectionString);
 
 let conn;

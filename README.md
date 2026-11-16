@@ -30,8 +30,6 @@ A API dá suporte a uma futura aplicação Front-end sobre um catálogo de filme
 ├── routes/
 │   ├── movies.js       # Endpoints da coleção movies
 │   └── users.js        # Endpoints da coleção users
-├── utils/
-│   └── helpers.js      # Funções partilhadas (ids, paginação, erros)
 ├── package.json
 └── API documentation   # Link para a documentação publicada no Postman
 ```

@@ -8,8 +8,9 @@ const router = express.Router();
 //Endpoint 1: GET /movies - Listar filmes com paginação
 router.get("/", async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    // page mínimo 1; limit entre 1 e 20 (acima de 20 é reduzido a 20)
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
     const results = await db.collection("movies").find({}).skip(skip).limit(limit).toArray();
@@ -43,8 +44,9 @@ router.get("/genre/:genre", async (req, res) => {
   try {
     const { genre } = req.params;
     
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    // page mínimo 1; limit entre 1 e 20 (acima de 20 é reduzido a 20)
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
     const filter = { genero: { $regex: new RegExp(`^${genre}$`, "i") } };
@@ -56,6 +58,79 @@ router.get("/genre/:genre", async (req, res) => {
     res.status(500).json({ error: "Erro ao filtrar os filmes por género." });
   }
 });
+
+
+
+//Parte de João Alves
+// Lê e valida ?page= e ?limit= (por defeito 1 e 20; um limit acima de 20 é reduzido a 20).
+// Devolve { page, limit, skip } ou { error } com a mensagem para o 400.
+function parsePaginacao(query) {
+    const page = query.page === undefined ? 1 : Number(query.page);
+    const limit = query.limit === undefined ? 20 : Number(query.limit);
+    if (!Number.isInteger(page) || page < 1) {
+        return { error: "O parâmetro 'page' tem de ser um inteiro maior ou igual a 1" };
+    }
+    if (!Number.isInteger(limit) || limit < 1) {
+        return { error: "O parâmetro 'limit' tem de ser um inteiro maior ou igual a 1" };
+    }
+    const limitFinal = Math.min(limit, 20);
+    return { page, limit: limitFinal, skip: (page - 1) * limitFinal };
+}
+
+/* ==========================================================================
+   Endpoint 14 — GET /movies/:year?page=1&limit=20
+   Lista os filmes que receberam avaliações no ano :year
+   (ano da review, não ano de lançamento), com o nº de avaliações
+   e a média nesse ano. Paginado (por defeito e máximo: 20).
+   Só trata valores com 4 dígitos; tudo o resto (ObjectId, "star", ...)
+   passa à rota seguinte com next(), tal como faz o endpoint 5.
+   Resposta no mesmo formato dos endpoints 12 e 13:
+   [ { _id: <id do filme>, avaliacoesNoAno, mediaNoAno, filme: {...} } ]
+   ========================================================================== */
+router.get("/:year", async (req, res, next) => {
+    const year = req.params.year;
+    if (!/^\d{4}$/.test(year)) {
+        return next();
+    }
+
+    const pag = parsePaginacao(req.query);
+    if (pag.error) {
+        return res.status(400).json({ error: pag.error });
+    }
+
+    try {
+        const filmes = await db.collection("users").aggregate([
+            // 1 documento por review
+            { $unwind: "$avaliacoes" },
+            // reviews feitas no ano pedido (a data é uma string "AAAA-MM-DD")
+            { $match: { "avaliacoes.data": { $regex: `^${year}-` } } },
+            // agrupar por filme: nº de avaliações e média nesse ano
+            {
+                $group: {
+                    _id: "$avaliacoes.item_id",
+                    avaliacoesNoAno: { $sum: 1 },
+                    mediaNoAno: { $avg: "$avaliacoes.nota" }
+                }
+            },
+            // juntar a informação do filme (item_id -> id do filme)
+            { $lookup: { from: "movies", localField: "_id", foreignField: "id", as: "filme" } },
+            // filmes que já foram apagados ficam de fora
+            { $unwind: "$filme" },
+            { $set: { mediaNoAno: { $round: ["$mediaNoAno", 2] } } },
+            // mais avaliados primeiro; desempate pelo id do filme (ordem estável entre páginas)
+            { $sort: { avaliacoesNoAno: -1, _id: 1 } },
+            { $skip: pag.skip },
+            { $limit: pag.limit }
+        ]).toArray();
+
+        return res.status(200).json(filmes);
+    } catch (e) {
+        console.error(e);
+        return res.status(500).json({ error: "Erro interno do servidor" });
+    }
+});
+
+
 
 //Parte de Rafael Silva
 //Endpoint 5: GET /movies/:id - Encontrar um filme através do seu _id
@@ -140,6 +215,8 @@ router.get("/director/:director", async (req, res) => {
 		return res.status(500).send({ error: "Internal server error" });
 	}
 });
+
+
 
 //Parte de Gonçalo Batista
 // Endpoint 11

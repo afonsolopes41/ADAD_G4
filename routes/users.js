@@ -9,8 +9,9 @@ const COLLECTION = "users";
 // Endpoint 2: GET /users - Listar utilizadores com paginação
 router.get("/", async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    // page mínimo 1; limit entre 1 e 20 (acima de 20 é reduzido a 20)
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
     const results = await db.collection("users").find({}).skip(skip).limit(limit).toArray();
     res.status(200).json(results);
@@ -22,14 +23,15 @@ router.get("/", async (req, res) => {
 
 // Parte de Afonso Lopes
 // Converte o :id do URL no filtro certo:
-// 24 caracteres hex -> _id (ObjectId); número -> campo "id" do dataset
+// 24 caracteres hex -> _id (ObjectId); inteiro positivo -> campo "id" do dataset
+// Usada pelos endpoints 6, 8, 10, 15 e Extra 4
 function buildIdFilter(id) {
- if (/^[0-9a-fA-F]{24}$/.test(id)) {
+  if (/^[0-9a-fA-F]{24}$/.test(id)) {
     return { _id: new ObjectId(id) };
   }
   if (/^\d+$/.test(id)) {
     const numericId = Number(id);
-    return Number.isSafeInteger(numericId) ? { id: numericId } : null;
+    return Number.isSafeInteger(numericId) && numericId > 0 ? { id: numericId } : null;
   }
   return null;
 }
@@ -167,4 +169,242 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-export default router;  
+
+
+// Parte de João Alves
+// Data de hoje no formato do dataset (AAAA-MM-DD), na hora de Lisboa
+function dataDeHoje() {
+    return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
+}
+
+const ERRO_ID_USER = "O id do utilizador tem de ser um _id (24 caracteres hexadecimais) ou um id numérico";
+
+/* ==========================================================================
+   Endpoint 6 — GET /users/:id
+   :id = _id (ObjectId) ou id numérico do dataset (como nos endpoints 8 e 10).
+   Devolve o utilizador e o campo top3: os 3 filmes que ele avaliou melhor.
+   - Reviews repetidas do mesmo filme: conta só a mais recente.
+   - Empate na nota: ganha a review mais recente.
+   - Reviews de filmes que já foram apagados não entram no top 3.
+   ========================================================================== */
+router.get("/:id", async (req, res) => {
+    const filtro = buildIdFilter(req.params.id);
+    if (!filtro) {
+        return res.status(400).json({ error: ERRO_ID_USER });
+    }
+
+    try {
+        const user = await db.collection("users").findOne(filtro);
+        if (!user) {
+            return res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
+        }
+
+        const top3 = await db.collection("users").aggregate([
+            { $match: { _id: user._id } },
+            // 1 documento por review; "pos" guarda a posição no array (desempate entre reviews do mesmo dia)
+            { $unwind: { path: "$avaliacoes", includeArrayIndex: "pos" } },
+            // mais recentes primeiro, para o $first do $group apanhar a última review de cada filme
+            { $sort: { "avaliacoes.data": -1, pos: -1 } },
+            {
+                $group: {
+                    _id: "$avaliacoes.item_id",
+                    nota: { $first: "$avaliacoes.nota" },
+                    comentario: { $first: "$avaliacoes.comentario" },
+                    data: { $first: "$avaliacoes.data" }
+                }
+            },
+            // juntar a informação do filme (antes do $limit, para um filme apagado não ocupar um lugar do top)
+            { $lookup: { from: "movies", localField: "_id", foreignField: "id", as: "filme" } },
+            { $unwind: "$filme" },
+            // melhor nota primeiro; em caso de empate, a review mais recente
+            { $sort: { nota: -1, data: -1, _id: 1 } },
+            { $limit: 3 },
+            { $project: { _id: 0, nota: 1, comentario: 1, data: 1, filme: 1 } }
+        ]).toArray();
+
+        return res.status(200).json({ ...user, top3 });
+    } catch (e) {
+        console.error(e);
+        return res.status(500).json({ error: "Erro interno do servidor" });
+    }
+});
+
+/* ==========================================================================
+   Endpoint 15 — POST /users/:id/review/:dataset_id
+   Adiciona uma review do utilizador :id ao filme :dataset_id.
+   Os dois ids aceitam _id (ObjectId) ou id numérico.
+   Body: { "nota": 1-5, "comentario": "texto (opcional)" }
+   ========================================================================== */
+router.post("/:id/review/:dataset_id", async (req, res) => {
+    const filtroUser = buildIdFilter(req.params.id);
+    const filtroFilme = buildIdFilter(req.params.dataset_id);
+    if (!filtroUser || !filtroFilme) {
+        return res.status(400).json({ error: "O id do utilizador e o id do filme têm de ser um _id (24 caracteres hexadecimais) ou um id numérico" });
+    }
+
+    const { nota, comentario } = req.body || {};
+    if (!Number.isInteger(nota) || nota < 1 || nota > 5) {
+        return res.status(400).json({ error: "O campo 'nota' é obrigatório e tem de ser um inteiro entre 1 e 5" });
+    }
+    if (comentario !== undefined && (typeof comentario !== "string" || comentario.length > 500)) {
+        return res.status(400).json({ error: "O campo 'comentario' tem de ser texto (máx. 500 caracteres)" });
+    }
+
+    try {
+        const filme = await db.collection("movies").findOne(
+            filtroFilme,
+            { projection: { _id: 1, id: 1, titulo: 1 } }
+        );
+        if (!filme) {
+            return res.status(404).json({ error: `Filme ${req.params.dataset_id} não encontrado` });
+        }
+        // as reviews ligam-se ao filme pelo id numérico (item_id); sem ele a review ficaria órfã
+        if (!Number.isInteger(filme.id)) {
+            return res.status(400).json({ error: `O filme ${req.params.dataset_id} não tem o campo 'id' numérico, que liga as avaliações ao filme (item_id)` });
+        }
+
+        // mesmo formato das reviews do dataset (data em "AAAA-MM-DD")
+        const review = {
+            item_id: filme.id,
+            nota,
+            comentario: comentario ?? "",
+            data: dataDeHoje()
+        };
+
+        const resultado = await db.collection("users").updateOne(
+            filtroUser,
+            { $push: { avaliacoes: review } }
+        );
+        if (resultado.matchedCount === 0) {
+            return res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
+        }
+
+        return res.status(201).json({
+            message: "Review adicionada com sucesso.",
+            userId: req.params.id,
+            filme,
+            review
+        });
+    } catch (e) {
+        console.error(e);
+        return res.status(500).json({ error: "Erro interno do servidor" });
+    }
+});
+
+/* ==========================================================================
+   Endpoint Extra 4 — GET /users/:id/recomendacoes?limit=5
+   Recomenda filmes do género favorito do utilizador que ele ainda não avaliou,
+   ordenados pela média das avaliações de todos os utilizadores (averageScore).
+   Género favorito = género com mais filmes avaliados com nota >= 4.
+   Desempate: maior nota média dada ao género, depois a review mais recente.
+   Se não houver filmes por ver nesse género, passa ao género seguinte;
+   se não houver nenhum, recomenda os filmes por ver com melhor média geral.
+   Só entram filmes com o id numérico (os únicos que podem ter avaliações).
+   ========================================================================== */
+router.get("/:id/recomendacoes", async (req, res) => {
+    const filtro = buildIdFilter(req.params.id);
+    if (!filtro) {
+        return res.status(400).json({ error: ERRO_ID_USER });
+    }
+    const limit = req.query.limit === undefined ? 5 : Number(req.query.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+        return res.status(400).json({ error: "O parâmetro 'limit' tem de ser um inteiro entre 1 e 20" });
+    }
+
+    try {
+        const user = await db.collection("users").findOne(
+            filtro,
+            { projection: { _id: 1, id: 1, nome: 1, avaliacoes: 1 } }
+        );
+        if (!user) {
+            return res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
+        }
+
+        // filmes que o utilizador já avaliou (não se recomendam)
+        const vistos = [...new Set((user.avaliacoes || []).map(a => a.item_id))];
+
+        // 1) ranking dos géneros de que o utilizador gosta
+        const generos = await db.collection("users").aggregate([
+            { $match: { _id: user._id } },
+            { $unwind: { path: "$avaliacoes", includeArrayIndex: "pos" } },
+            { $sort: { "avaliacoes.data": -1, pos: -1 } },
+            // última review de cada filme
+            {
+                $group: {
+                    _id: "$avaliacoes.item_id",
+                    nota: { $first: "$avaliacoes.nota" },
+                    data: { $first: "$avaliacoes.data" }
+                }
+            },
+            { $match: { nota: { $gte: 4 } } },
+            { $lookup: { from: "movies", localField: "_id", foreignField: "id", as: "filme" } },
+            { $unwind: "$filme" },
+            {
+                $group: {
+                    _id: "$filme.genero",
+                    filmesGostados: { $sum: 1 },
+                    notaMedia: { $avg: "$nota" },
+                    ultimaReview: { $max: "$data" }
+                }
+            },
+            { $sort: { filmesGostados: -1, notaMedia: -1, ultimaReview: -1, _id: 1 } }
+        ]).toArray();
+
+        // 2) filmes que o utilizador ainda não avaliou
+        const porVer = await db.collection("movies")
+            .find({ id: { $type: "number", $nin: vistos } })
+            .toArray();
+
+        // 3) primeiro género (por ordem de preferência) que ainda tenha filmes por ver;
+        //    se nenhum tiver, os candidatos são todos os filmes por ver
+        const favorito = generos.find(g => porVer.some(f => f.genero === g._id));
+        const generoFavorito = favorito ? favorito._id : null;
+        const candidatos = favorito ? porVer.filter(f => f.genero === generoFavorito) : porVer;
+
+        // 4) média e nº de avaliações de cada candidato (todas as reviews de todos os utilizadores)
+        const estatisticas = await db.collection("users").aggregate([
+            { $unwind: "$avaliacoes" },
+            { $match: { "avaliacoes.item_id": { $in: candidatos.map(f => f.id) } } },
+            {
+                $group: {
+                    _id: "$avaliacoes.item_id",
+                    averageScore: { $avg: "$avaliacoes.nota" },
+                    totalAvaliacoes: { $sum: 1 }
+                }
+            }
+        ]).toArray();
+        const statsPorId = new Map(estatisticas.map(s => [s._id, s]));
+
+        const recomendacoes = candidatos
+            .map(f => {
+                const s = statsPorId.get(f.id);
+                return {
+                    ...f,
+                    averageScore: s ? Math.round(s.averageScore * 100) / 100 : null,
+                    totalAvaliacoes: s ? s.totalAvaliacoes : 0
+                };
+            })
+            // melhor média primeiro (filmes sem avaliações no fim); desempate: mais avaliações, depois id
+            .sort((a, b) =>
+                (b.averageScore ?? -1) - (a.averageScore ?? -1) ||
+                b.totalAvaliacoes - a.totalAvaliacoes ||
+                a.id - b.id)
+            .slice(0, limit);
+
+        return res.status(200).json({
+            _id: user._id,
+            id: user.id,
+            nome: user.nome,
+            generoFavorito,
+            criterio: generoFavorito
+                ? `Filmes de ${generoFavorito} que ainda não avaliou, ordenados pela média geral`
+                : "Sem género favorito com filmes por ver: filmes ainda não avaliados com melhor média geral",
+            recomendacoes
+        });
+    } catch (e) {
+        console.error(e);
+        return res.status(500).json({ error: "Erro interno do servidor" });
+    }
+});
+
+export default router;

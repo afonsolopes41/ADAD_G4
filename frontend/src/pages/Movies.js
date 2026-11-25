@@ -2,14 +2,14 @@ import React, { useState, useEffect } from "react";
 import CardGroup from 'react-bootstrap/CardGroup';
 import Row from 'react-bootstrap/Row';
 
-import EventCard from "../components/EventCard";
+import MovieCard from "../components/MovieCard";
 import Button from 'react-bootstrap/Button';
 
 export default function App() {
-  let [events, setEvents] = useState([]);
+  let [movies, setMovies] = useState([]);
   let [page, setPage] = useState(1);
 
-  const getEvents = async () => {
+  const getMovies = async () => {
     try {
       const response = await fetch('http://localhost:3000/movies?page=' + page + '&limit=20', {
         method: 'GET',
@@ -20,7 +20,7 @@ export default function App() {
 
       const data = await response.json();
       console.log(data)
-      setEvents(data);
+      setMovies(data);
 
     } catch (error) {
       console.error('Error:', error);
@@ -28,19 +28,19 @@ export default function App() {
   }
 
   useEffect(() => {
-    getEvents();
+    getMovies();
   }, [page]);
 
   return (
     <div className="container pt-5 pb-5">
-      <h2>Events</h2>
+      <h2>Movies</h2>
       <CardGroup>
         <Row xs={1} md={2} className="d-flex justify-content-around">
-          {events && events.map((event) => {
+          {movies && movies.map((movie) => {
             return (
-              <EventCard
-                key={event.id}
-                {...event}
+              <MovieCard
+                key={movie.id}
+                {...movie}
               />
             );
           })}
@@ -59,7 +59,7 @@ export default function App() {
 
         <Button
           variant="outline-primary"
-          disabled={events.length < 20}
+          disabled={movies.length < 20}
           onClick={() => setPage(page + 1)}>
           Next
         </Button>

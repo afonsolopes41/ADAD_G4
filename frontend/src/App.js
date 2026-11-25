@@ -15,6 +15,7 @@ import Navigation from "./components/Navigation";
 import Home from "./pages/Home";
 import Events from "./pages/Events";
 import Users from "./pages/Users";
+import User from "./pages/User"; //import do User
 import Event from "./pages/Event";
 import Footer from './components/Footer';
 
@@ -39,6 +40,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
           <Route path="/users" element={<Users />} />
+          <Route path="/user/:id" element={<User />} />
           <Route path="/event/:id" element={<Event />} />
         </Routes>
         <Footer />

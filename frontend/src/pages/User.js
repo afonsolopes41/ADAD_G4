@@ -44,9 +44,9 @@ export default function User() {
   // Campos simples do utilizador 
   const fields = user
     ? Object.entries(user).filter(
-        ([key, value]) =>
-          key !== 'avaliacoes' && key !== 'top3' && (value === null || typeof value !== 'object')
-      )
+      ([key, value]) =>
+        key !== 'avaliacoes' && key !== 'top3' && (value === null || typeof value !== 'object')
+    )
     : [];
   const top3 = user && Array.isArray(user.top3) ? user.top3 : [];
   const totalReviews = user && Array.isArray(user.avaliacoes) ? user.avaliacoes.length : 0;
@@ -57,7 +57,7 @@ export default function User() {
       <Link to="/users">&larr; Back to users</Link>
 
       {loading && (
-        <div className="mt-4">
+        <div>
           <Spinner animation="border" role="status">
             <span className="visually-hidden">Loading...</span>
           </Spinner>
@@ -65,50 +65,46 @@ export default function User() {
       )}
 
       {error && (
-        <Alert variant="danger" className="mt-4">
+        <Alert variant="danger">
           Could not load user: {error}
         </Alert>
       )}
 
-      {user && (
-        <>
-          <h2 className="mt-3">{user.nome || 'Unnamed user'}</h2>
+      <h2>{user.nome || 'Unnamed user'}</h2>
+      <h5>Details</h5>
+      
+      <ListGroup>
+        {fields.map(([key, value]) => (
+          <ListGroup.Item key={key}>
+            <strong>{key}:</strong> {String(value)}
+          </ListGroup.Item>
+        ))}
+        <ListGroup.Item>
+          <strong>reviews:</strong> {totalReviews}
+        </ListGroup.Item>
+      </ListGroup>
 
-          <h5 className="mt-4">Details</h5>
-          <ListGroup className="mb-4">
-            {fields.map(([key, value]) => (
-              <ListGroup.Item key={key}>
-                <strong>{key}:</strong> {String(value)}
-              </ListGroup.Item>
-            ))}
-            <ListGroup.Item>
-              <strong>reviews:</strong> {totalReviews}
+      <h5>Top 3 rated movies</h5>
+      {top3.length === 0 ? (
+        <p className="text-muted">This user has no rated movies yet.</p>
+      ) : (
+        <ListGroup>
+          {top3.map((item) => (
+            <ListGroup.Item key={item.filme._id}>
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <strong>{item.filme.titulo}</strong>
+                  {item.filme.genero && (
+                    <span className="text-muted"> · {item.filme.genero}</span>
+                  )}
+                  {item.comentario && <div className="small">"{item.comentario}"</div>}
+                  <div className="small text-muted">{item.data}</div>
+                </div>
+                <Badge bg="primary">{item.nota} / 5</Badge>
+              </div>
             </ListGroup.Item>
-          </ListGroup>
-
-          <h5>Top 3 rated movies</h5>
-          {top3.length === 0 ? (
-            <p className="text-muted">This user has no rated movies yet.</p>
-          ) : (
-            <ListGroup>
-              {top3.map((item) => (
-                <ListGroup.Item key={item.filme._id}>
-                  <div className="d-flex justify-content-between align-items-start">
-                    <div>
-                      <strong>{item.filme.titulo}</strong>
-                      {item.filme.genero && (
-                        <span className="text-muted"> · {item.filme.genero}</span>
-                      )}
-                      {item.comentario && <div className="small">"{item.comentario}"</div>}
-                      <div className="small text-muted">{item.data}</div>
-                    </div>
-                    <Badge bg="primary">{item.nota} / 5</Badge>
-                  </div>
-                </ListGroup.Item>
-              ))}
-            </ListGroup>
-          )}
-        </>
+          ))}
+        </ListGroup>
       )}
     </div>
   );

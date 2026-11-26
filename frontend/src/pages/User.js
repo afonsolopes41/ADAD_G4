@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import Alert from 'react-bootstrap/Alert';
 import Badge from 'react-bootstrap/Badge';
 import ListGroup from 'react-bootstrap/ListGroup';
 import Spinner from 'react-bootstrap/Spinner';
+import Button from 'react-bootstrap/Button';
 
 export default function User() {
   const { id } = useParams();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+  const navigate = useNavigate();
 
   // busca os dados do utilizador na API sempre que o 'id' na URL mudar. 
   useEffect(() => {
@@ -40,6 +44,29 @@ export default function User() {
     getUser();
     return () => controller.abort();
   }, [id]);
+
+  // Apaga o utilizador (Endpoint 8: DELETE /users/:id) depois de pedir confirmação.
+  // Se correr bem, volta à lista de utilizadores; se falhar, mostra o erro na página.
+  const deleteUser = async () => {
+    const nome = user?.nome || 'this user';
+    if (!window.confirm(`Delete ${nome}? This cannot be undone.`)) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const response = await fetch(`http://localhost:3000/users/${id}`, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+      navigate('/users');
+    } catch (err) {
+      setDeleteError(err.message);
+      setDeleting(false);
+    }
+  };
 
   // Campos simples do utilizador 
   const fields = user
@@ -73,6 +100,20 @@ export default function User() {
       {user && (
         <>
           <h2 className="mt-3">{user.nome || 'Unnamed user'}</h2>
+
+          {deleteError && (
+            <Alert variant="danger" className="mt-3">
+              Could not delete user: {deleteError}
+            </Alert>
+          )}
+          <Button
+            variant="danger"
+            className="mt-2"
+            onClick={deleteUser}
+            disabled={deleting}
+          >
+            {deleting ? 'Deleting...' : 'Delete user'}
+          </Button>
 
           <h5 className="mt-4">Details</h5>
           <ListGroup className="mb-4">

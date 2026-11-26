@@ -16,6 +16,7 @@ import Home from "./pages/Home";
 import Movies from "./pages/Movies";
 import Users from "./pages/Users";
 import Movie from "./pages/Movie";
+import User from "./pages/User";
 import Footer from './components/Footer';
 
 function App() {
@@ -37,6 +38,7 @@ function App() {
         <Navigation />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/user/:id" element={<User />} />
           <Route path="/movies" element={<Movies />} />
           <Route path="/users" element={<Users />} />
           <Route path="/movie/:id" element={<Movie />} />

@@ -143,7 +143,7 @@ export default function App() {
           />
         </div>
         <button type="submit" className="btn btn-primary" disabled={isSubmittingReview}>
-          {isSubmittingReview ? 'A enviar...' : 'Submit'}
+          {isSubmittingReview ? 'Review Submetida' : 'Submit'}
         </button>
       </form>
     </div>

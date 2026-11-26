@@ -70,41 +70,45 @@ export default function User() {
         </Alert>
       )}
 
-      <h2>{user.nome || 'Unnamed user'}</h2>
-      <h5>Details</h5>
-      
-      <ListGroup>
-        {fields.map(([key, value]) => (
-          <ListGroup.Item key={key}>
-            <strong>{key}:</strong> {String(value)}
-          </ListGroup.Item>
-        ))}
-        <ListGroup.Item>
-          <strong>reviews:</strong> {totalReviews}
-        </ListGroup.Item>
-      </ListGroup>
+      {user && (
+        <>
+          <h2>{user.nome || 'Unnamed user'}</h2>
+          <h5>Details</h5>
 
-      <h5>Top 3 rated movies</h5>
-      {top3.length === 0 ? (
-        <p className="text-muted">This user has no rated movies yet.</p>
-      ) : (
-        <ListGroup>
-          {top3.map((item) => (
-            <ListGroup.Item key={item.filme._id}>
-              <div className="d-flex justify-content-between align-items-start">
-                <div>
-                  <strong>{item.filme.titulo}</strong>
-                  {item.filme.genero && (
-                    <span className="text-muted"> · {item.filme.genero}</span>
-                  )}
-                  {item.comentario && <div className="small">"{item.comentario}"</div>}
-                  <div className="small text-muted">{item.data}</div>
-                </div>
-                <Badge bg="primary">{item.nota} / 5</Badge>
-              </div>
+          <ListGroup>
+            {fields.map(([key, value]) => (
+              <ListGroup.Item key={key}>
+                <strong>{key}:</strong> {String(value)}
+              </ListGroup.Item>
+            ))}
+            <ListGroup.Item>
+              <strong>reviews:</strong> {totalReviews}
             </ListGroup.Item>
-          ))}
-        </ListGroup>
+          </ListGroup>
+
+          <h5>Top 3 rated movies</h5>
+          {top3.length === 0 ? (
+            <p className="text-muted">This user has no rated movies yet.</p>
+          ) : (
+            <ListGroup>
+              {top3.map((item) => (
+                <ListGroup.Item key={item.filme._id}>
+                  <div className="d-flex justify-content-between align-items-start">
+                    <div>
+                      <strong>{item.filme.titulo}</strong>
+                      {item.filme.genero && (
+                        <span className="text-muted"> · {item.filme.genero}</span>
+                      )}
+                      {item.comentario && <div className="small">"{item.comentario}"</div>}
+                      <div className="small text-muted">{item.data}</div>
+                    </div>
+                    <Badge bg="primary">{item.nota} / 5</Badge>
+                  </div>
+                </ListGroup.Item>
+              ))}
+            </ListGroup>
+          )}
+        </>
       )}
     </div>
   );

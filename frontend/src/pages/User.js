@@ -1,115 +1,148 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import Alert from 'react-bootstrap/Alert';
-import Badge from 'react-bootstrap/Badge';
-import ListGroup from 'react-bootstrap/ListGroup';
-import Spinner from 'react-bootstrap/Spinner';
 
 export default function User() {
-  const { id } = useParams();
+  const { id } = useParams(); // o :id que está no endereço /user/:id
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deleted, setDeleted] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
-  // busca os dados do utilizador na API sempre que o 'id' na URL mudar. 
+  // Vai buscar o utilizador ao backend quando a página abre
+  // e sempre que o "id" do endereço muda
   useEffect(() => {
-    const controller = new AbortController();
-
-    const getUser = async () => {
+    async function getUser() {
       setLoading(true);
       setError(null);
       setUser(null);
       try {
-        const response = await fetch(`http://localhost:3000/users/${id}`, {
-          signal: controller.signal,
-        });
+        const response = await fetch(`http://localhost:3000/users/${id}`);
         const data = await response.json();
         if (!response.ok) {
-          throw new Error(data.error || `HTTP ${response.status}`);
+          throw new Error(data.error || "Request failed");
         }
         setUser(data);
       } catch (err) {
-        if (err.name === 'AbortError') return;
         setError(err.message);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+      setLoading(false);
+    }
 
-    // limpeza do useEffect: cancela a requisição caso o componente seja desmontado ou o ID da URL mude, e executa o efeito novamente.
     getUser();
-    return () => controller.abort();
   }, [id]);
 
-  // Campos simples do utilizador 
-  const fields = user
-    ? Object.entries(user).filter(
-        ([key, value]) =>
-          key !== 'avaliacoes' && key !== 'top3' && (value === null || typeof value !== 'object')
-      )
-    : [];
-  const top3 = user && Array.isArray(user.top3) ? user.top3 : [];
-  const totalReviews = user && Array.isArray(user.avaliacoes) ? user.avaliacoes.length : 0;
+  // Apaga o utilizador no backend depois de pedir confirmação
+  async function deleteUser() {
+    if (!window.confirm("Delete this user? This cannot be undone.")) {
+      return;
+    }
+    setDeleteError(null);
+    try {
+      const response = await fetch(`http://localhost:3000/users/${id}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Request failed");
+      }
+      setDeleted(true);
+    } catch (err) {
+      setDeleteError(err.message);
+    }
+  }
 
-  // a interface do usuário: Exibe o estado atual da página (carregando, erro ou os dados completos do utilizador, incluindo seus detalhes e a lista dos 3 principais filmes avaliados).
+  // Enquanto carrega, se deu erro ou se o utilizador foi apagado,
+  // mostra só uma mensagem. Daqui para baixo, "user" já tem dados.
+  if (loading) {
+    return (
+      <div className="container pt-5">
+        <p>Loading...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container pt-5">
+        <Link to="/users">&larr; Back to users</Link>
+        <p className="text-danger mt-3">Could not load user: {error}</p>
+      </div>
+    );
+  }
+
+  if (deleted) {
+    return (
+      <div className="container pt-5">
+        <p>User deleted.</p>
+        <Link to="/users">&larr; Back to users</Link>
+      </div>
+    );
+  }
+
+  // utilizadores criados com POST podem não ter avaliações
+  const reviews = user.avaliacoes ? user.avaliacoes.length : 0;
+
+  // percorre todos os campos do utilizador e cria um <li> para cada um.
+  // Só entram os valores simples (texto, números, true/false): as listas
+  // (avaliacoes, top3) e objetos aninhados são "object" e ficam de fora.
+  const details = [];
+  for (const key in user) {
+    if (typeof user[key] !== "object") {
+      details.push(
+        <li className="list-group-item" key={key}>
+          <strong>{key}:</strong> {String(user[key])}
+        </li>
+      );
+    }
+  }
+
+  // transforma o top3 num array de elementos <li>
+  const top3List = user.top3.map((item) => (
+    <li className="list-group-item" key={item.filme._id}>
+      <div className="d-flex justify-content-between">
+        <div>
+          <strong>{item.filme.titulo}</strong>
+          <span className="text-muted"> · {item.filme.genero}</span>
+          <div className="small">{item.comentario}</div>
+          <div className="small text-muted">{item.data}</div>
+        </div>
+        <span className="badge bg-primary align-self-start">{item.nota} / 5</span>
+      </div>
+    </li>
+  ));
+
+  let top3Content = <p className="text-muted">This user has no rated movies yet.</p>;
+  if (user.top3.length > 0) {
+    top3Content = <ul className="list-group">{top3List}</ul>;
+  }
+
+  let deleteMessage = null;
+  if (deleteError) {
+    deleteMessage = <p className="text-danger mt-3">Could not delete user: {deleteError}</p>;
+  }
+
   return (
     <div className="container pt-5 pb-5">
       <Link to="/users">&larr; Back to users</Link>
 
-      {loading && (
-        <div className="mt-4">
-          <Spinner animation="border" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </Spinner>
-        </div>
-      )}
+      <h2 className="mt-3">{user.nome}</h2>
 
-      {error && (
-        <Alert variant="danger" className="mt-4">
-          Could not load user: {error}
-        </Alert>
-      )}
+      {deleteMessage}
+      <button className="btn btn-danger" onClick={deleteUser}>
+        Delete user
+      </button>
 
-      {user && (
-        <>
-          <h2 className="mt-3">{user.nome || 'Unnamed user'}</h2>
+      <h5 className="mt-4">Details</h5>
+      <ul className="list-group mb-4">
+        {details}
+        <li className="list-group-item">
+          <strong>reviews:</strong> {reviews}
+        </li>
+      </ul>
 
-          <h5 className="mt-4">Details</h5>
-          <ListGroup className="mb-4">
-            {fields.map(([key, value]) => (
-              <ListGroup.Item key={key}>
-                <strong>{key}:</strong> {String(value)}
-              </ListGroup.Item>
-            ))}
-            <ListGroup.Item>
-              <strong>reviews:</strong> {totalReviews}
-            </ListGroup.Item>
-          </ListGroup>
-
-          <h5>Top 3 rated movies</h5>
-          {top3.length === 0 ? (
-            <p className="text-muted">This user has no rated movies yet.</p>
-          ) : (
-            <ListGroup>
-              {top3.map((item) => (
-                <ListGroup.Item key={item.filme._id}>
-                  <div className="d-flex justify-content-between align-items-start">
-                    <div>
-                      <strong>{item.filme.titulo}</strong>
-                      {item.filme.genero && (
-                        <span className="text-muted"> · {item.filme.genero}</span>
-                      )}
-                      {item.comentario && <div className="small">"{item.comentario}"</div>}
-                      <div className="small text-muted">{item.data}</div>
-                    </div>
-                    <Badge bg="primary">{item.nota} / 5</Badge>
-                  </div>
-                </ListGroup.Item>
-              ))}
-            </ListGroup>
-          )}
-        </>
-      )}
+      <h5>Top 3 rated movies</h5>
+      {top3Content}
     </div>
   );
 }

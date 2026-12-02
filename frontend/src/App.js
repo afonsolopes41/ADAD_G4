@@ -38,9 +38,9 @@ function App() {
         <Navigation />
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/user/:id" element={<User />} />
           <Route path="/movies" element={<Movies />} />
           <Route path="/users" element={<Users />} />
+          <Route path="/user/:id" element={<User />} />
           <Route path="/movie/:id" element={<Movie />} />
         </Routes>
         <Footer />

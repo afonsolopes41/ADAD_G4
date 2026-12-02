@@ -1,13 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import {
-  bufferCV,
-} from '@stacks/transactions';
-import { utf8ToBytes } from '@stacks/common';
 import Spinner from 'react-bootstrap/Spinner';
 import Alert from 'react-bootstrap/Alert';
-const bytes = utf8ToBytes('foo');
-const bufCV = bufferCV(bytes);
 
 export default function App() {
   let params = useParams();
@@ -15,6 +9,7 @@ export default function App() {
   let [reviewScore, setReviewScore] = useState('1');
   let [reviewComment, setReviewComment] = useState('');
   let [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  let [reviewError, setReviewError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -55,6 +50,7 @@ export default function App() {
 
   const submitReview = async (event) => {
     event.preventDefault();
+    setReviewError(null);
 
     // 6b07fb66eb394763ae7ebb85 é o id do utilizador teste de reviews, 
     // já que não conseguimos saber o id do utilizador sem logins.
@@ -72,15 +68,16 @@ export default function App() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Não foi possível enviar a review.');
+        throw new Error(data.error || 'Could not submit the review.');
       }
 
-      setReviewScore('');
+      setReviewScore('1');
       setReviewComment('');
       setIsSubmittingReview(true);
       await getMovie(params.id);
     } catch (error) {
       console.error('Error:', error);
+      setReviewError(error.message);
     }
   };
 
@@ -116,6 +113,12 @@ export default function App() {
       <p><strong>Average score:</strong> {movie.averageScore}/5</p>
 
       <h4>Review</h4>
+      {isSubmittingReview && (
+        <Alert variant="success">Review submitted successfully.</Alert>
+      )}
+      {reviewError && (
+        <Alert variant="danger">Could not submit review: {reviewError}</Alert>
+      )}
       <form onSubmit={submitReview}>
         <div className="mb-3">
           <label htmlFor="reviewScore" className="form-label">Score (between 1 and 5):</label>
@@ -143,7 +146,7 @@ export default function App() {
           />
         </div>
         <button type="submit" className="btn btn-primary" disabled={isSubmittingReview}>
-          {isSubmittingReview ? 'Review Submetida' : 'Submit'}
+          {isSubmittingReview ? 'Review submitted' : 'Submit'}
         </button>
       </form>
     </div>

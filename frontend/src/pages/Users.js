@@ -1,14 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import CardGroup from 'react-bootstrap/CardGroup';
-import Row from 'react-bootstrap/Row';
-import Card from 'react-bootstrap/Card';
-import Button from 'react-bootstrap/Button';
-import Alert from 'react-bootstrap/Alert';
-import Spinner from 'react-bootstrap/Spinner';
+import UserCard from "../components/UserCard";
 
-// O backend nunca devolve mais de 20 documentos por pedido
-const LIMIT = 20;
+const LIMIT = 20;//paginação
 
 export default function Users() {
   const [users, setUsers] = useState([]);
@@ -16,94 +9,75 @@ export default function Users() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Busca a lista paginada dos utilizadores na API sempre que o número da página mudar.
   useEffect(() => {
-    const controller = new AbortController();
-
-    const getUsers = async () => {
+    async function getUsers() {
       setLoading(true);
       setError(null);
       try {
         const response = await fetch(
-          `http://localhost:3000/users?page=${page}&limit=${LIMIT}`,
-          { signal: controller.signal }
+          `http://localhost:3000/users?page=${page}&limit=${LIMIT}`
         );
         const data = await response.json();
         if (!response.ok) {
-          throw new Error(data.error || `HTTP ${response.status}`);
+          throw new Error(data.error || "Request failed");
         }
         setUsers(data);
       } catch (err) {
-        if (err.name === 'AbortError') return;
         setError(err.message);
-        setUsers([]);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+      setLoading(false);
+    }
 
     getUsers();
-    // cancela o pedido se a página mudar ou o componente desmontar
-    return () => controller.abort();
   }, [page]);
 
-  // a interface da lista de utilizadores: Exibe o estado de erro, carregamento ou a lista de cards dos usuários paginada, além dos botões de navegação "Previous" e "Next" para alternar entre as páginas.
+  function previousPage() {
+    setPage(page - 1);
+  }
+
+  function nextPage() {
+    setPage(page + 1);
+  }
+
+  let message = null;
+  if (loading) {
+    message = (
+      <div className="spinner-border" role="status">
+        <span className="visually-hidden">Loading...</span>
+      </div>
+    );
+  } else if (error) {
+    message = <div className="alert alert-danger">Could not load users: {error}</div>;
+  } else if (users.length === 0) {
+    message = <p>No users found.</p>;
+  }
+
+  const cards = users.map((user) => <UserCard key={user._id} user={user} />);
+
   return (
     <div className="container pt-5 pb-5">
-      <Link to="/">&larr; Back to home</Link>
-
-      {loading && (
-        <Spinner animation="border" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </Spinner>
-      )}
-
-      {error && (
-        <Alert variant="danger">
-          Could not load users: {error}
-        </Alert>
-      )}
-
       <h2>Users</h2>
-      
-      {!loading && !error && users.length === 0 && <p>No users found.</p>}
 
-      <CardGroup>
-        <Row xs={1} md={2} className="d-flex justify-content-around">
-          {users.map((user) => (
-            <Card key={user._id} style={{ width: '18rem' }} className="mb-3">
-              <Card.Body>
-                <Card.Title>{user.nome || 'Unnamed user'}</Card.Title>
-                <Card.Text>
-                  id: {user.id ?? user._id}
-                  <br />
-                  reviews: {Array.isArray(user.avaliacoes) ? user.avaliacoes.length : 0}
-                </Card.Text>
-                <Button as={Link} to={`/user/${user._id}`} variant="outline-primary">
-                  Open User
-                </Button>
-              </Card.Body>
-            </Card>
-          ))}
-        </Row>
-      </CardGroup>
+      {message}
+
+      <div className="d-flex flex-wrap justify-content-around">{cards}</div>
 
       <div className="d-flex justify-content-center align-items-center gap-3 mt-3">
-        <Button
-          variant="outline-secondary"
+        <button
+          className="btn btn-outline-secondary"
           disabled={page === 1 || loading}
-          onClick={() => setPage((p) => p - 1)}
+          onClick={previousPage}
         >
           Previous
-        </Button>
+        </button>
         <span>Page {page}</span>
-        <Button
-          variant="outline-secondary"
+        <button
+          className="btn btn-outline-secondary"
           disabled={users.length < LIMIT || loading}
-          onClick={() => setPage((p) => p + 1)}
+          onClick={nextPage}
         >
           Next
-        </Button>
+        </button>
       </div>
     </div>
   );

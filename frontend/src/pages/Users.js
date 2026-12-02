@@ -50,9 +50,7 @@ export default function Users() {
   // a interface da lista de utilizadores: Exibe o estado de erro, carregamento ou a lista de cards dos usuários paginada, além dos botões de navegação "Previous" e "Next" para alternar entre as páginas.
   return (
     <div className="container pt-5 pb-5">
-      <h2>Users</h2>
-
-      {error && <Alert variant="danger">Could not load users: {error}</Alert>}
+      <Link to="/">&larr; Back to home</Link>
 
       {loading && (
         <Spinner animation="border" role="status">
@@ -60,6 +58,14 @@ export default function Users() {
         </Spinner>
       )}
 
+      {error && (
+        <Alert variant="danger">
+          Could not load users: {error}
+        </Alert>
+      )}
+
+      <h2>Users</h2>
+      
       {!loading && !error && users.length === 0 && <p>No users found.</p>}
 
       <CardGroup>

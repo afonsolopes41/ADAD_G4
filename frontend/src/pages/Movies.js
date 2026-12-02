@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import CardGroup from 'react-bootstrap/CardGroup';
 import Row from 'react-bootstrap/Row';
+import Spinner from 'react-bootstrap/Spinner';
+import Alert from 'react-bootstrap/Alert';
 
 import MovieCard from "../components/MovieCard";
 import Button from 'react-bootstrap/Button';
@@ -8,8 +11,12 @@ import Button from 'react-bootstrap/Button';
 export default function App() {
   let [movies, setMovies] = useState([]);
   let [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const getMovies = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const response = await fetch('http://localhost:3000/movies?page=' + page + '&limit=20', {
         method: 'GET',
@@ -24,6 +31,9 @@ export default function App() {
 
     } catch (error) {
       console.error('Error:', error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -33,6 +43,22 @@ export default function App() {
 
   return (
     <div className="container pt-5 pb-5">
+      <Link to="/">&larr; Back to home</Link>
+
+      {loading && (
+        <div>
+          <Spinner animation="border" role="status">
+            <span className="visually-hidden">Loading...</span>
+          </Spinner>
+        </div>
+      )}
+
+      {error && (
+        <Alert variant="danger">
+          Could not load movies: {error}
+        </Alert>
+      )}
+
       <h2>Movies</h2>
       <CardGroup>
         <Row xs={1} md={2} className="d-flex justify-content-around">

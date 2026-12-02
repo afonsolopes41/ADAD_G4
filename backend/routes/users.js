@@ -14,9 +14,9 @@ router.get("/", async (req, res) => {
         const limit = Math.min(20, Math.max(1, parseInt(req.query.limit) || 20));
         const skip = (page - 1) * limit;
         const results = await db.collection("users").find({}).skip(skip).limit(limit).toArray();
-        res.status(200).json(results);
+        return res.status(200).json(results);
     } catch (error) {
-        res.status(500).json({ error: "Erro ao listar os utilizadores." });
+        return res.status(500).json({ error: "Erro ao listar os utilizadores." });
     }
 });
 
@@ -57,7 +57,7 @@ router.post("/", async (req, res) => {
 
         // Validação: não pode ser vazio e todos os elementos têm de ser objetos com conteúdo
         if (users.length === 0 || !users.every((u) => isPlainObject(u) && Object.keys(u).length > 0)) {
-            res.status(400).json({ error: "Body inválido: envie um utilizador (objeto) ou uma lista de utilizadores (array de objetos).", });
+            return res.status(400).json({ error: "Body inválido: envie um utilizador (objeto) ou uma lista de utilizadores (array de objetos).", });
         }
 
         // Converte _id enviado em string para ObjectId, se vier no formato certo
@@ -70,7 +70,7 @@ router.post("/", async (req, res) => {
         const collection = db.collection(COLLECTION);
         const result = await collection.insertMany(users);
 
-        res.status(201).json({
+        return res.status(201).json({
             message: `${result.insertedCount} utilizador(es) adicionado(s) com sucesso.`,
             insertedCount: result.insertedCount,
             insertedIds: Object.values(result.insertedIds),
@@ -78,10 +78,10 @@ router.post("/", async (req, res) => {
     } catch (err) {
         // 11000 = chave duplicada (ex.: _id já existe)
         if (err.code === 11000) {
-            res.status(409).json({ error: "Já existe um utilizador com esse _id.", details: err.keyValue });
+            return res.status(409).json({ error: "Já existe um utilizador com esse _id.", details: err.keyValue });
         }
         console.error(err);
-        res.status(500).json({ error: "Erro interno ao adicionar utilizador(es)." });
+        return res.status(500).json({ error: "Erro interno ao adicionar utilizador(es)." });
     }
 });
 
@@ -96,20 +96,20 @@ router.delete("/:id", async (req, res) => {
     try {
         const filter = buildIdFilter(req.params.id);
         if (filter === null) {
-            res.status(400).json({ error: "ID inválido." });
+            return res.status(400).json({ error: "ID inválido." });
         }
 
         const collection = db.collection(COLLECTION);
         const result = await collection.deleteOne(filter);
 
         if (result.deletedCount === 0) {
-            res.status(404).json({ error: "Utilizador não encontrado." });
+            return res.status(404).json({ error: "Utilizador não encontrado." });
         }
 
-        res.status(200).json({ message: "Utilizador removido com sucesso.", id: req.params.id });
+        return res.status(200).json({ message: "Utilizador removido com sucesso.", id: req.params.id });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ error: "Erro interno ao remover utilizador." });
+        return res.status(500).json({ error: "Erro interno ao remover utilizador." });
     }
 });
 
@@ -131,19 +131,19 @@ router.put("/:id", async (req, res) => {
     try {
         const filter = buildIdFilter(req.params.id);
         if (filter === null) {
-            res.status(400).json({ error: "ID inválido." });
+            return res.status(400).json({ error: "ID inválido." });
         }
 
         const updates = req.body;
         if (!isPlainObject(updates) || Object.keys(updates).length === 0) {
-            res.status(400).json({ error: "Body inválido: envie um objeto com os campos a atualizar." });
+            return res.status(400).json({ error: "Body inválido: envie um objeto com os campos a atualizar." });
         }
 
         // Impede a alteração dos identificadores (_id e id)
         delete updates._id;
         delete updates.id;
         if (Object.keys(updates).length === 0) {
-            res.status(400).json({ error: "Os campos _id e id não podem ser alterados." });
+            return res.status(400).json({ error: "Os campos _id e id não podem ser alterados." });
         }
 
         const collection = db.collection(COLLECTION);
@@ -156,13 +156,13 @@ router.put("/:id", async (req, res) => {
         const updated = result;
 
         if (!updated) {
-            res.status(404).json({ error: "Utilizador não encontrado." });
+            return res.status(404).json({ error: "Utilizador não encontrado." });
         }
 
-        res.status(200).json({ message: "Utilizador atualizado com sucesso.", user: updated });
+        return res.status(200).json({ message: "Utilizador atualizado com sucesso.", user: updated });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ error: "Erro interno ao atualizar utilizador." });
+        return res.status(500).json({ error: "Erro interno ao atualizar utilizador." });
     }
 });
 
@@ -185,13 +185,13 @@ const ERRO_ID_USER = "O id do utilizador tem de ser um _id (24 caracteres hexade
 router.get("/:id", async (req, res) => {
     const filtro = buildIdFilter(req.params.id);
     if (!filtro) {
-        res.status(400).json({ error: ERRO_ID_USER });
+        return res.status(400).json({ error: ERRO_ID_USER });
     }
 
     try {
         const user = await db.collection("users").findOne(filtro);
         if (!user) {
-            res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
+            return res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
         }
 
         const top3 = await db.collection("users").aggregate([
@@ -217,10 +217,10 @@ router.get("/:id", async (req, res) => {
             { $project: { _id: 0, nota: 1, comentario: 1, data: 1, filme: 1 } }
         ]).toArray();
 
-        res.status(200).json({ ...user, top3 });
+        return res.status(200).json({ ...user, top3 });
     } catch (e) {
         console.error(e);
-        res.status(500).json({ error: "Erro interno do servidor" });
+        return res.status(500).json({ error: "Erro interno do servidor" });
     }
 });
 
@@ -234,15 +234,15 @@ router.post("/:id/review/:dataset_id", async (req, res) => {
     const filtroUser = buildIdFilter(req.params.id);
     const filtroFilme = buildIdFilter(req.params.dataset_id);
     if (!filtroUser || !filtroFilme) {
-        res.status(400).json({ error: "O id do utilizador e o id do filme têm de ser um _id (24 caracteres hexadecimais) ou um id numérico" });
+        return res.status(400).json({ error: "O id do utilizador e o id do filme têm de ser um _id (24 caracteres hexadecimais) ou um id numérico" });
     }
 
     const { nota, comentario } = req.body || {};
     if (!Number.isInteger(nota) || nota < 1 || nota > 5) {
-        res.status(400).json({ error: "O campo 'nota' é obrigatório e tem de ser um inteiro entre 1 e 5" });
+        return res.status(400).json({ error: "O campo 'nota' é obrigatório e tem de ser um inteiro entre 1 e 5" });
     }
     if (comentario !== undefined && (typeof comentario !== "string" || comentario.length > 500)) {
-        res.status(400).json({ error: "O campo 'comentario' tem de ser texto (máx. 500 caracteres)" });
+        return res.status(400).json({ error: "O campo 'comentario' tem de ser texto (máx. 500 caracteres)" });
     }
 
     try {
@@ -251,11 +251,11 @@ router.post("/:id/review/:dataset_id", async (req, res) => {
             { projection: { _id: 1, id: 1, titulo: 1 } }
         );
         if (!filme) {
-            res.status(404).json({ error: `Filme ${req.params.dataset_id} não encontrado` });
+            return res.status(404).json({ error: `Filme ${req.params.dataset_id} não encontrado` });
         }
         // as reviews ligam-se ao filme pelo id numérico (item_id); sem ele a review ficaria órfã
         if (!Number.isInteger(filme.id)) {
-            res.status(400).json({ error: `O filme ${req.params.dataset_id} não tem o campo 'id' numérico, que liga as avaliações ao filme (item_id)` });
+            return res.status(400).json({ error: `O filme ${req.params.dataset_id} não tem o campo 'id' numérico, que liga as avaliações ao filme (item_id)` });
         }
 
         // mesmo formato das reviews do dataset (data em "AAAA-MM-DD")
@@ -271,10 +271,10 @@ router.post("/:id/review/:dataset_id", async (req, res) => {
             { $push: { avaliacoes: review } }
         );
         if (resultado.matchedCount === 0) {
-            res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
+            return res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
         }
 
-        res.status(201).json({
+        return res.status(201).json({
             message: "Review adicionada com sucesso.",
             userId: req.params.id,
             filme,
@@ -282,7 +282,7 @@ router.post("/:id/review/:dataset_id", async (req, res) => {
         });
     } catch (e) {
         console.error(e);
-        res.status(500).json({ error: "Erro interno do servidor" });
+        return res.status(500).json({ error: "Erro interno do servidor" });
     }
 });
 
@@ -299,11 +299,11 @@ router.post("/:id/review/:dataset_id", async (req, res) => {
 router.get("/:id/recomendacoes", async (req, res) => {
     const filtro = buildIdFilter(req.params.id);
     if (!filtro) {
-        res.status(400).json({ error: ERRO_ID_USER });
+        return res.status(400).json({ error: ERRO_ID_USER });
     }
     const limit = req.query.limit === undefined ? 5 : Number(req.query.limit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
-        res.status(400).json({ error: "O parâmetro 'limit' tem de ser um inteiro entre 1 e 20" });
+        return res.status(400).json({ error: "O parâmetro 'limit' tem de ser um inteiro entre 1 e 20" });
     }
 
     try {
@@ -312,7 +312,7 @@ router.get("/:id/recomendacoes", async (req, res) => {
             { projection: { _id: 1, id: 1, nome: 1, avaliacoes: 1 } }
         );
         if (!user) {
-            res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
+            return res.status(404).json({ error: `Utilizador ${req.params.id} não encontrado` });
         }
 
         // filmes que o utilizador já avaliou (não se recomendam)
@@ -386,7 +386,7 @@ router.get("/:id/recomendacoes", async (req, res) => {
                 a.id - b.id)
             .slice(0, limit);
 
-        res.status(200).json({
+        return res.status(200).json({
             _id: user._id,
             id: user.id,
             nome: user.nome,
@@ -398,7 +398,7 @@ router.get("/:id/recomendacoes", async (req, res) => {
         });
     } catch (e) {
         console.error(e);
-        res.status(500).json({ error: "Erro interno do servidor" });
+        return res.status(500).json({ error: "Erro interno do servidor" });
     }
 });
 

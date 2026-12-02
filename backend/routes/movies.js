@@ -15,9 +15,9 @@ router.get("/", async (req, res) => {
 
 		const results = await db.collection("movies").find({}).skip(skip).limit(limit).toArray();
 
-		res.status(200).json(results);
+		return res.status(200).json(results);
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao listar os filmes." });
+		return res.status(500).json({ error: "Erro ao listar os filmes." });
 	}
 });
 
@@ -33,9 +33,9 @@ router.post("/", async (req, res) => {
 		const docs = Array.isArray(data) ? data : [data];
 		const result = await db.collection("movies").insertMany(docs);
 
-		res.status(201).json({ message: "Registo(s) adicionado(s) com sucesso!", insertedCount: result.insertedCount, insertedIds: result.insertedIds });
+		return res.status(201).json({ message: "Registo(s) adicionado(s) com sucesso!", insertedCount: result.insertedCount, insertedIds: result.insertedIds });
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao adicionar o(s) filme(s)." });
+		return res.status(500).json({ error: "Erro ao adicionar o(s) filme(s)." });
 	}
 });
 
@@ -53,9 +53,9 @@ router.get("/genre/:genre", async (req, res) => {
 
 		const filmes = await db.collection("movies").find(filter).skip(skip).limit(limit).toArray();
 
-		res.status(200).json(filmes);
+		return res.status(200).json(filmes);
 	} catch (error) {
-		res.status(500).json({ error: "Erro ao filtrar os filmes por género." });
+		return res.status(500).json({ error: "Erro ao filtrar os filmes por género." });
 	}
 });
 
@@ -66,12 +66,12 @@ router.get("/:id", async (req, res, next) => {
 		const id = req.params.id;
 		if (id === "star" || id.length === 4) { return next(); } // Salta para o endpoint /star ou para /:year
 		if (!ObjectId.isValid(id)) {
-			res.status(400).send({ error: "Invalid movie ID" });
+			return res.status(400).send({ error: "Invalid movie ID" });
 		}
 
 		const movie = await db.collection("movies").findOne({ _id: new ObjectId(id) });
 		if (!movie) {
-			res.status(404).send({ error: "Movie not found" });
+			return res.status(404).send({ error: "Movie not found" });
 		}
 
 		const ratingSummary = await db.collection("users").aggregate([
@@ -86,11 +86,11 @@ router.get("/:id", async (req, res, next) => {
 		]).next();
 
 		movie.averageScore = ratingSummary?.averageScore ?? null; // null se o filme ainda não tiver avaliações
-		res.status(200).send(movie);
+		return res.status(200).send(movie);
 
 	} catch (error) {
 		console.error(error);
-		res.status(500).send({ error: "Internal server error" });
+		return res.status(500).send({ error: "Internal server error" });
 	}
 });
 
@@ -99,17 +99,17 @@ router.delete("/:id", async (req, res) => {
 	try {
 		const id = req.params.id;
 		if (!ObjectId.isValid(id)) {
-			res.status(400).send({ error: "Invalid movie ID" });
+			return res.status(400).send({ error: "Invalid movie ID" });
 		}
 
 		const movie = await db.collection("movies").deleteOne({ _id: new ObjectId(id) });
 		if (movie.deletedCount === 0) {
-			res.status(404).send({ error: "Movie not found" });
+			return res.status(404).send({ error: "Movie not found" });
 		}
-		res.status(200).send({ message: "Movie deleted", deletedCount: movie.deletedCount });
+		return res.status(200).send({ message: "Movie deleted", deletedCount: movie.deletedCount });
 	} catch (error) {
 		console.error(error);
-		res.status(500).send({ error: "Internal server error" });
+		return res.status(500).send({ error: "Internal server error" });
 	}
 });
 
@@ -118,16 +118,16 @@ router.put("/:id", async (req, res) => {
 	try {
 		const id = req.params.id;
 		if (!ObjectId.isValid(id)) {
-			res.status(400).send({ error: "Invalid movie ID" });
+			return res.status(400).send({ error: "Invalid movie ID" });
 		}
 		if (req.body == null || typeof req.body !== "object" || Array.isArray(req.body)) {
-			res.status(400).send({ error: "Invalid movie update data" });
+			return res.status(400).send({ error: "Invalid movie update data" });
 		}
 
 		const fields = ["classificacao_imdb", "bilheteira_milhoes_usd"];
 		const updates = Object.fromEntries(Object.entries(req.body).filter(([field]) => fields.includes(field)));
 		if (Object.keys(updates).length === 0) {
-			res.status(400).send({ error: "Provide at least one valid field to update" });
+			return res.status(400).send({ error: "Provide at least one valid field to update" });
 		}
 
 		const result = await db.collection("movies").updateOne(
@@ -135,12 +135,12 @@ router.put("/:id", async (req, res) => {
 			{ $set: updates }
 		);
 		if (result.matchedCount === 0) {
-			res.status(404).send({ error: "Movie not found" });
+			return res.status(404).send({ error: "Movie not found" });
 		}
-		res.status(200).send({ message: "Movie updated", updatedFields: updates });
+		return res.status(200).send({ message: "Movie updated", updatedFields: updates });
 	} catch (error) {
 		console.error(error);
-		res.status(500).send({ error: "Internal server error" });
+		return res.status(500).send({ error: "Internal server error" });
 	}
 });
 
@@ -150,12 +150,12 @@ router.get("/director/:director", async (req, res) => {
 		const director = req.params.director.replace(/([a-z])([A-Z])/g, "$1 $2");
 		const movies = await db.collection("movies").find({ realizador: director }).toArray();
 		if (movies.length === 0) {
-			res.status(404).send({ error: "No movies found for the specified director" });
+			return res.status(404).send({ error: "No movies found for the specified director" });
 		}
-		res.status(200).send(movies);
+		return res.status(200).send(movies);
 	} catch (error) {
 		console.error(error);
-		res.status(500).send({ error: "Internal server error" });
+		return res.status(500).send({ error: "Internal server error" });
 	}
 });
 
@@ -210,11 +210,11 @@ router.get("/top/:limit", async (req, res) => {
 
 			]).toArray();
 
-		res.status(200).send(results);
+		return res.status(200).send(results);
 
 	} catch (error) {
 		console.error(error);
-		res.status(500).send("Internal server error");
+		return res.status(500).send("Internal server error");
 	}
 });
 
@@ -275,11 +275,11 @@ router.get("/ratings/:order", async (req, res) => {
 
 			]).toArray();
 
-		res.status(200).send(results);
+		return res.status(200).send(results);
 
 	} catch (error) {
 		console.error(error);
-		res.status(500).send("Internal server error");
+		return res.status(500).send("Internal server error");
 	}
 });
 
@@ -330,11 +330,11 @@ router.get("/star", async (req, res) => {
 
 			]).toArray();
 
-		res.status(200).send(results);
+		return res.status(200).send(results);
 
 	} catch (error) {
 		console.error(error);
-		res.status(500).send("Internal server error");
+		return res.status(500).send("Internal server error");
 	}
 });
 
@@ -385,11 +385,11 @@ router.get("/between/:year1/:year2", async (req, res) => {
 			return res.status(404).send("Movies not found");
 		}
 
-		res.status(200).send(results);
+		return res.status(200).send(results);
 
 	} catch (error) {
 		console.error(error);
-		res.status(500).send("Internal server error");
+		return res.status(500).send("Internal server error");
 	}
 });
 

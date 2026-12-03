@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 
 export default function User() {
   const { id } = useParams();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [deleted, setDeleted] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     async function getUser() {
@@ -31,9 +32,11 @@ export default function User() {
   }, [id]);
 
   async function deleteUser() {
-    if (!window.confirm("Delete this user? This cant be undone.")) {
+    const nome = user?.nome || "this user";
+    if (!window.confirm(`Delete ${nome}? This cannot be undone.`)) {
       return;
     }
+    setDeleting(true);
     setDeleteError(null);
     try {
       const answer = await fetch(`http://localhost:3000/users/${id}`, {
@@ -43,9 +46,10 @@ export default function User() {
       if (!answer.ok) {
         throw new Error(data.error || "Request failed");
       }
-      setDeleted(true);
+      navigate("/users");
     } catch (err) {
       setDeleteError(err.message);
+      setDeleting(false);
     }
   }
 
@@ -64,15 +68,6 @@ export default function User() {
       <div className="container pt-5">
         <Link to="/users">&larr; Back to users</Link>
         <div className="alert alert-danger mt-3">Could not load user: {error}</div>
-      </div>
-    );
-  }
-
-  if (deleted) {
-    return (
-      <div className="container pt-5">
-        <p>User deleted.</p>
-        <Link to="/users">&larr; Back to users</Link>
       </div>
     );
   }
@@ -133,8 +128,8 @@ export default function User() {
       <h2 className="mt-3">{user.nome || "Unnamed user"}</h2>
 
       {deleteMsg}
-      <button className="btn btn-danger" onClick={deleteUser}>
-        Delete user
+      <button className="btn btn-danger" onClick={deleteUser} disabled={deleting}>
+        {deleting ? "Deleting..." : "Delete user"}
       </button>
 
       <h5 className="mt-4">Details</h5>
